@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Form Input Dinamis & Kolase Foto Otomatis</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* Latar belakang redup ala Google Forms dengan motif Honeycomb halus */
+    body.honeycomb-bg {
+      background-color: #edf0f5;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='100' viewBox='0 0 56 100'%3E%3Cpath d='M28 66L0 50L0 16L28 0L56 16L56 50L28 66L28 100' fill='none' stroke='%2394a3b8' stroke-opacity='0.18' stroke-width='1.4'/%3E%3Cpath d='M28 0L28 34L0 50L0 84L28 100L56 84L56 50L28 34' fill='none' stroke='%2394a3b8' stroke-opacity='0.18' stroke-width='1.4'/%3E%3C/svg%3E");
+      background-size: 56px 100px;
+    }
+    /* Gaya garis bawah input ala Google Forms */
+    .gform-input {
+      border: 0;
+      border-bottom: 1.5px solid #cbd5e1;
+      border-radius: 0;
+      background: transparent;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .gform-input:focus {
+      outline: none;
+      border-bottom: 2px solid #dc2626;
+      box-shadow: none;
+    }
+  </style>
+</head>
+<body class="honeycomb-bg text-slate-800 min-h-screen p-3 sm:p-6">
+  <div class="max-w-2xl mx-auto space-y-3.5">
+    <!-- Kartu Header ala Google Forms (dengan garis aksen merah di atas) -->
+    <div class="bg-white border border-slate-200 border-t-[10px] border-t-red-700 rounded-xl p-5 sm:p-6 shadow-sm">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-center gap-3.5 min-w-0">
+          <!-- Logo Perisai Trisula dengan teks KORPASGAT & petir yang jelas -->
+          <div class="shrink-0 w-16 h-16 sm:w-20 sm:h-20 flex items-center justify-center">
+            <svg viewBox="0 0 200 220" class="w-full h-full drop-shadow-sm" aria-label="Logo KORPASGAT">
+              <defs>
+                <path id="korpasgatArc" d="M 28,50 Q 100,14 172,50" />
+              </defs>
+              <!-- Perisai luar merah -->
+              <path d="M 14,42 Q 100,4 186,42 L 100,210 Z" fill="#e60000" stroke="#111827" stroke-width="4" stroke-linejoin="round" />
+              <!-- Garis lengkung atas (pita nama) -->
+              <path d="M 26,64 Q 100,32 174,64" fill="none" stroke="#111827" stroke-width="3.5" />
+              <!-- Teks KORPASGAT melengkung -->
+              <text fill="#ffffff" font-family="Arial Black, Impact, sans-serif" font-size="22" font-weight="900" letter-spacing="1.2">
+                <textPath href="#korpasgatArc" startOffset="50%" text-anchor="middle">KORPASGAT</textPath>
+              </text>
+              <!-- Petir menyilang diperjelas (putih tegas dengan outline hitam) -->
+              <polygon
+                points="52,78 96,112 80,118 148,164 104,128 122,121"
+                fill="#ffffff"
+                stroke="#111827"
+                stroke-width="2.4"
+                stroke-linejoin="round"
+              />
+              <!-- Trisula tengah -->
+              <g fill="#f8fafc" stroke="#111827" stroke-width="1.2">
+                <rect x="96" y="76" width="8" height="92" rx="2" />
+                <path d="M 100,56 L 94,74 L 106,74 Z" />
+                <path d="M 100,98 C 82,98 78,86 78,72 L 85,72 C 85,84 88,91 100,91 C 112,91 115,84 115,72 L 122,72 C 122,86 118,98 100,98 Z" />
+                <path d="M 78,72 L 73,62 L 86,69 Z" />
+                <path d="M 122,72 L 127,62 L 114,69 Z" />
+                <path d="M 100,192 L 94,168 L 106,168 Z" />
+              </g>
+              <!-- Belati / Komando menyilang -->
+              <g transform="rotate(-40 100 120)" fill="#f8fafc" stroke="#111827" stroke-width="1.2">
+                <rect x="97" y="78" width="6" height="44" />
+                <path d="M 100,66 L 95,80 L 105,80 Z" />
+                <rect x="89" y="122" width="22" height="4" rx="1" />
+                <rect x="96" y="126" width="8" height="26" rx="2" />
+              </g>
+            </svg>
+          </div>
+
+          <div class="min-w-0">
+            <h1 id="formTitleDisplay" class="text-lg sm:text-2xl font-extrabold text-red-700 leading-tight">
+              Form Input Dinamis & Kolase Foto
+            </h1>
+            <p id="formSubtitleDisplay" class="text-xs sm:text-sm text-slate-600 mt-1">
+              Isi data sesuai kolom tabel. Jika foto lebih dari 1, sistem otomatis menggabungkannya menjadi 1 kolase rapi.
+            </p>
+          </div>
+        </div>
+
+        <button id="btnAdminToggle" type="button"
+          class="shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 transition">
+          Admin
+        </button>
+      </div>
+    </div>
+
+    <!-- Kotak Input PIN Admin -->
+    <div id="adminPinBox" class="hidden bg-amber-50 border border-amber-300 rounded-xl p-4 shadow-sm">
+      <div class="flex flex-wrap items-center gap-2">
+        <label for="adminPinInput" class="text-xs font-semibold text-amber-900">Masukkan Sandi / PIN Admin:</label>
+        <input type="password" id="adminPinInput" inputmode="numeric" placeholder="PIN (default: 1234)"
+          class="flex-1 min-w-[140px] px-3 py-1.5 rounded-lg bg-white border border-amber-300 text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+        <button id="btnAdminUnlock" type="button"
+          class="px-4 py-1.5 rounded-lg text-xs font-bold bg-amber-500 hover:bg-amber-400 text-white transition">
+          Buka
+        </button>
+        <button id="btnAdminPinCancel" type="button"
+          class="px-3 py-1.5 rounded-lg text-xs text-slate-600 hover:text-slate-900">
+          Batal
+        </button>
+      </div>
+    </div>
+
+    <!-- Panel Pengaturan Admin -->
+    <div id="adminPanel" class="hidden bg-white border border-amber-300 rounded-xl p-4 space-y-4 shadow-sm">
+      <div class="flex items-center justify-between border-b border-amber-200 pb-2">
+        <span class="text-sm font-bold text-amber-800">Panel Pengaturan Admin</span>
+        <button id="btnAdminClose" type="button" class="text-xs text-slate-500 hover:text-slate-900">Tutup</button>
+      </div>
+
+      <!-- Tab Koneksi GSheet (dipindahkan ke dalam Panel Admin) -->
+      <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2.5">
+        <label for="scriptUrl" class="block text-xs font-semibold text-slate-700">Koneksi URL Web App Google Apps Script</label>
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input type="text" id="scriptUrl" placeholder="Tempel URL Web App (https://script.google.com/.../exec)"
+            class="flex-1 px-3 py-2 rounded-lg bg-white border border-slate-300 text-slate-900 text-xs focus:outline-none focus:ring-2 focus:ring-red-500" />
+          <button id="btnMuatKolom" type="button"
+            class="px-3.5 py-2 rounded-lg font-bold bg-indigo-600 hover:bg-indigo-500 text-white text-xs transition whitespace-nowrap">
+            Muat Kolom GSheet
+          </button>
+        </div>
+        <div id="sheetInfo" class="hidden flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 pt-1">
+          <span>Sheet: <strong id="sheetNameLabel" class="text-slate-900">-</strong> (<span id="colCountLabel">0</span> kolom)</span>
+          <label class="flex items-center gap-2">
+            <span class="text-slate-500">Target Kolom Foto:</span>
+            <select id="photoColumnSelect" class="px-2 py-1 rounded-lg bg-white border border-slate-300 text-slate-800 text-xs"></select>
+          </label>
+        </div>
+      </div>
+
+      <!-- Edit Judul & Subjudul -->
+      <div class="grid grid-cols-1 gap-3">
+        <div>
+          <label for="adminTitleInput" class="block text-xs font-semibold text-slate-700 mb-1">Edit Judul Form Input</label>
+          <input type="text" id="adminTitleInput"
+            class="w-full px-3 py-2 rounded-lg bg-white border border-slate-300 text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+        </div>
+        <div>
+          <label for="adminSubtitleInput" class="block text-xs font-semibold text-slate-700 mb-1">Edit Sub-Header / Keterangan Bawah Judul</label>
+          <textarea id="adminSubtitleInput" rows="2"
+            class="w-full px-3 py-2 rounded-lg bg-white border border-slate-300 text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"></textarea>
+        </div>
+      </div>
+
+      <!-- Toggle Tab Foto -->
+      <label class="flex items-center gap-2.5 text-sm text-slate-800 cursor-pointer select-none">
+        <input type="checkbox" id="adminShowPhotoToggle" checked class="w-4 h-4 accent-amber-600 rounded" />
+        <span>Tampilkan Tab Unggah Foto & Kolase untuk Audiens</span>
+      </label>
+
+      <!-- Ganti Sandi / PIN Admin -->
+      <div class="border-t border-amber-200 pt-3">
+        <label for="adminNewPinInput" class="block text-xs font-semibold text-slate-700 mb-1">Ganti Sandi / PIN Admin (Kosongkan jika tidak ingin mengubah)</label>
+        <input type="password" id="adminNewPinInput" inputmode="numeric" placeholder="Masukkan sandi/PIN baru"
+          class="w-full sm:w-1/2 px-3 py-2 rounded-lg bg-white border border-slate-300 text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 pt-1">
+        <button id="btnSaveAdminConfig" type="button"
+          class="px-4 py-2 rounded-lg text-xs font-bold bg-amber-600 hover:bg-amber-500 text-white transition shadow-sm">
+          Simpan Pengaturan Admin
+        </button>
+        <span id="adminStatus" class="text-xs text-slate-600"></span>
+      </div>
+    </div>
+
+    <!-- Kotak Notifikasi Status -->
+    <div id="msgBox" class="hidden px-4 py-3 rounded-xl text-sm font-medium border shadow-sm"></div>
+
+    <div class="space-y-3.5">
+      <!-- 1. Input Dinamis Sesuai Kolom GSheet (Tampilan Kartu seperti Google Forms) -->
+      <div id="dynamicFieldsContainer" class="hidden space-y-3.5">
+        <div id="dynamicInputs" class="space-y-3.5"></div>
+      </div>
+
+      <!-- 2. Pengaturan Kolase & Unggah Foto (Bisa di-hide Admin) -->
+      <div id="photoSection" class="bg-white border border-slate-200 rounded-xl p-5 space-y-4 shadow-sm">
+        <div class="text-sm font-semibold text-slate-800 border-b border-slate-100 pb-2">
+          Unggah Foto & Pengaturan Kolase
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="judulKolase" class="block text-xs font-semibold text-slate-700 mb-1">Judul di Header Kolase (Opsional)</label>
+            <input type="text" id="judulKolase" placeholder="Otomatis jika dikosongkan"
+              class="w-full px-3 py-2 rounded-lg bg-white border border-slate-300 text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-red-500" />
+          </div>
+          <div>
+            <label for="layout" class="block text-xs font-semibold text-slate-700 mb-1">Tata Letak Grid Foto</label>
+            <select id="layout"
+              class="w-full px-3 py-2 rounded-lg bg-white border border-slate-300 text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-red-500">
+              <option value="1">1 Kolom (memanjang ke bawah)</option>
+              <option value="2" selected>2 Kolom (1 Kiri, 1 Kanan / 2 Atas, 2 Bawah)</option>
+              <option value="2-1">3 Foto (2 Atas, 1 Bawah Memanjang Penuh)</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label for="fotos" class="block text-sm font-semibold text-slate-700 mb-1.5">Pilih Foto (bisa lebih dari 1 sekaligus)</label>
+          <input type="file" id="fotos" accept="image/*" multiple
+            class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-600 file:mr-4 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-red-600 file:text-white hover:file:bg-red-500 cursor-pointer" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Tombol Aksi -->
+    <div class="flex flex-wrap gap-3 pt-1">
+      <button id="btnBuat"
+        class="flex-1 min-w-[130px] px-4 py-3 rounded-xl font-bold bg-sky-600 hover:bg-sky-500 text-white transition shadow-sm">
+        Buat Kolase
+      </button>
+      <button id="btnKirim" disabled
+        class="flex-1 min-w-[150px] px-4 py-3 rounded-xl font-bold bg-red-600 hover:bg-red-500 disabled:bg-slate-300 disabled:text-slate-500 disabled:cursor-not-allowed text-white transition shadow-sm">
+        Kirim ke Tabel
+      </button>
+      <button id="btnDownload" disabled
+        class="flex-1 min-w-[130px] px-4 py-3 rounded-xl font-bold bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-300 disabled:text-slate-500 disabled:cursor-not-allowed text-white transition shadow-sm">
+        Download PNG
+      </button>
+      <button id="btnReset"
+        class="flex-1 min-w-[90px] px-4 py-3 rounded-xl font-bold bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 transition shadow-sm">
+        Reset
+      </button>
+    </div>
+
+    <!-- Pratinjau Hasil Kolase -->
+    <div id="previewSection" class="bg-white border border-dashed border-slate-300 rounded-xl p-4 text-center shadow-sm">
+      <div id="placeholder" class="text-sm text-slate-500 py-8">
+        Pratinjau kolase akan muncul di sini setelah foto dipilih.
+      </div>
+      <canvas id="canvas" class="hidden max-w-full h-auto rounded-lg mx-auto shadow-md"></canvas>
+    </div>
+  </div>
+
+  <script>
+    const formTitleDisplay = document.getElementById('formTitleDisplay');
+    const formSubtitleDisplay = document.getElementById('formSubtitleDisplay');
+    const btnAdminToggle = document.getElementById('btnAdminToggle');
+    const btnAdminClose = document.getElementById('btnAdminClose');
+    const adminPinBox = document.getElementById('adminPinBox');
+    const adminPinInput = document.getElementById('adminPinInput');
+    const btnAdminUnlock = document.getElementById('btnAdminUnlock');
+    const btnAdminPinCancel = document.getElementById('btnAdminPinCancel');
+    const adminPanel = document.getElementById('adminPanel');
+    const adminTitleInput = document.getElementById('adminTitleInput');
+    const adminSubtitleInput = document.getElementById('adminSubtitleInput');
+    const adminShowPhotoToggle = document.getElementById('adminShowPhotoToggle');
+    const adminNewPinInput = document.getElementById('adminNewPinInput');
+    const btnSaveAdminConfig = document.getElementById('btnSaveAdminConfig');
+    const adminStatus = document.getElementById('adminStatus');
+    const photoSection = document.getElementById('photoSection');
+    const previewSection = document.getElementById('previewSection');
+
+    const scriptUrlInput = document.getElementById('scriptUrl');
+    const btnMuatKolom = document.getElementById('btnMuatKolom');
+    const sheetInfo = document.getElementById('sheetInfo');
+    const sheetNameLabel = document.getElementById('sheetNameLabel');
+    const colCountLabel = document.getElementById('colCountLabel');
+    const photoColumnSelect = document.getElementById('photoColumnSelect');
+    const dynamicFieldsContainer = document.getElementById('dynamicFieldsContainer');
+    const dynamicInputs = document.getElementById('dynamicInputs');
+
+    const judulKolaseInput = document.getElementById('judulKolase');
+    const layoutSelect = document.getElementById('layout');
+    const fotosInput = document.getElementById('fotos');
+    const btnBuat = document.getElementById('btnBuat');
+    const btnKirim = document.getElementById('btnKirim');
+    const btnDownload = document.getElementById('btnDownload');
+    const btnReset = document.getElementById('btnReset');
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const placeholder = document.getElementById('placeholder');
+    const msgBox = document.getElementById('msgBox');
+
+    let loadedHeaders = [];
+    let currentSheetName = '';
+    let hasCollage = false;
+    let isPhotoTabVisible = true;
+    let currentAdminPin = localStorage.getItem('admin_pin') || '1234';
+
+    // URL Web App default dari deployment Anda
+    const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycby13YLGM8avzMSlcN7l7CitSDEQoRpwNEJ3JL7gChngkwWQ_ymsu3eQey5ePAi0AoM/exec';
+    scriptUrlInput.value = localStorage.getItem('gas_collage_url') || DEFAULT_GAS_URL;
+    localStorage.setItem('gas_collage_url', scriptUrlInput.value.trim());
+    scriptUrlInput.addEventListener('change', () => {
+      localStorage.setItem('gas_collage_url', scriptUrlInput.value.trim());
+    });
+
+    function applyAdminConfig(config) {
+      if (!config) return;
+      if (config.formTitle) {
+        formTitleDisplay.textContent = config.formTitle;
+        adminTitleInput.value = config.formTitle;
+        document.title = config.formTitle;
+      }
+      if (config.formSubtitle !== undefined) {
+        formSubtitleDisplay.textContent = config.formSubtitle;
+        adminSubtitleInput.value = config.formSubtitle;
+      }
+      if (config.adminPin) {
+        currentAdminPin = String(config.adminPin);
+        localStorage.setItem('admin_pin', currentAdminPin);
+      }
+      isPhotoTabVisible = config.showPhotoTab !== false;
+      adminShowPhotoToggle.checked = isPhotoTabVisible;
+
+      if (isPhotoTabVisible) {
+        photoSection.classList.remove('hidden');
+        previewSection.classList.remove('hidden');
+        btnBuat.classList.remove('hidden');
+        btnDownload.classList.remove('hidden');
+      } else {
+        photoSection.classList.add('hidden');
+        previewSection.classList.add('hidden');
+        btnBuat.classList.add('hidden');
+        btnDownload.classList.add('hidden');
+      }
+    }
+
+    // Muat pengaturan admin tersimpan lokal saat halaman dibuka
+    const savedLocalTitle = localStorage.getItem('admin_form_title');
+    const savedLocalSubtitle = localStorage.getItem('admin_form_subtitle');
+    const savedLocalShowPhoto = localStorage.getItem('admin_show_photo');
+    applyAdminConfig({
+      formTitle: savedLocalTitle || formTitleDisplay.textContent.trim(),
+      formSubtitle: savedLocalSubtitle !== null ? savedLocalSubtitle : formSubtitleDisplay.textContent.trim(),
+      showPhotoTab: savedLocalShowPhoto !== 'false'
+    });
+
+    btnAdminToggle.addEventListener('click', () => {
+      if (!adminPanel.classList.contains('hidden')) {
+        adminPanel.classList.add('hidden');
+        adminPinBox.classList.add('hidden');
+        return;
+      }
+      adminPinBox.classList.toggle('hidden');
+      if (!adminPinBox.classList.contains('hidden')) {
+        adminPinInput.value = '';
+        adminPinInput.focus();
+      }
+    });
+
+    function unlockAdminPanel() {
+      const pin = adminPinInput.value.trim();
+      if (pin === currentAdminPin) {
+        adminPinBox.classList.add('hidden');
+        adminPanel.classList.remove('hidden');
+        adminStatus.textContent = '';
+      } else {
+        showMessage('Sandi / PIN Admin salah.', 'error');
+        adminPinInput.value = '';
+        adminPinInput.focus();
+      }
+    }
+
+    btnAdminUnlock.addEventListener('click', unlockAdminPanel);
+    adminPinInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') unlockAdminPanel();
+    });
+    btnAdminPinCancel.addEventListener('click', () => adminPinBox.classList.add('hidden'));
+    btnAdminClose.addEventListener('click', () => adminPanel.classList.add('hidden'));
+
+    btnSaveAdminConfig.addEventListener('click', async () => {
+      const newTitle = adminTitleInput.value.trim() || 'Form Input Dinamis & Kolase Foto';
+      const newSubtitle = adminSubtitleInput.value.trim();
+      const showPhoto = adminShowPhotoToggle.checked;
+      const newPin = adminNewPinInput.value.trim();
+
+      localStorage.setItem('admin_form_title', newTitle);
+      localStorage.setItem('admin_form_subtitle', newSubtitle);
+      localStorage.setItem('admin_show_photo', showPhoto ? 'true' : 'false');
+      if (newPin) {
+        currentAdminPin = newPin;
+        localStorage.setItem('admin_pin', newPin);
+      }
+
+      applyAdminConfig({
+        formTitle: newTitle,
+        formSubtitle: newSubtitle,
+        showPhotoTab: showPhoto,
+        adminPin: currentAdminPin
+      });
+
+      const url = scriptUrlInput.value.trim();
+      if (!url) {
+        adminStatus.textContent = 'Tersimpan lokal.';
+        adminNewPinInput.value = '';
+        return;
+      }
+
+      btnSaveAdminConfig.disabled = true;
+      adminStatus.textContent = 'Menyimpan ke server...';
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'saveConfig',
+            formTitle: newTitle,
+            formSubtitle: newSubtitle,
+            showPhotoTab: showPhoto,
+            adminPin: newPin || undefined
+          })
+        });
+        const json = await res.json();
+        if (json.status === 'ok') {
+          adminNewPinInput.value = '';
+          adminStatus.textContent = 'Tersimpan ke server & berlaku untuk audiens.';
+          showMessage('Pengaturan Admin berhasil disimpan.', 'success');
+        } else {
+          throw new Error(json.message || 'Gagal menyimpan');
+        }
+      } catch (err) {
+        adminStatus.textContent = 'Tersimpan lokal (server gagal: ' + err.message + ')';
+      } finally {
+        btnSaveAdminConfig.disabled = false;
+      }
+    });
+
+    function showMessage(text, type = 'info') {
+      msgBox.classList.remove(
+        'hidden',
+        'bg-sky-50', 'border-sky-300', 'text-sky-800',
+        'bg-emerald-50', 'border-emerald-300', 'text-emerald-800',
+        'bg-rose-50', 'border-rose-300', 'text-rose-800'
+      );
+      if (type === 'success') {
+        msgBox.classList.add('bg-emerald-50', 'border-emerald-300', 'text-emerald-800');
+      } else if (type === 'error') {
+        msgBox.classList.add('bg-rose-50', 'border-rose-300', 'text-rose-800');
+      } else {
+        msgBox.classList.add('bg-sky-50', 'border-sky-300', 'text-sky-800');
+      }
+      msgBox.textContent = text;
+    }
+
+    // Membaca daftar kolom (Baris 1) langsung dari Google Sheets via doGet
+    async function muatKolomGSheet() {
+      const url = scriptUrlInput.value.trim();
+      if (!url) {
+        showMessage('Tempel URL Web App Google Apps Script terlebih dahulu.', 'error');
+        return;
+      }
+      localStorage.setItem('gas_collage_url', url);
+
+      btnMuatKolom.disabled = true;
+      btnMuatKolom.textContent = 'Memuat...';
+
+      try {
+        const res = await fetch(url);
+        const json = await res.json();
+        if (json.status !== 'ok' || !Array.isArray(json.headers)) {
+          throw new Error(json.message || 'Header tidak ditemukan.');
+        }
+
+        loadedHeaders = json.headers;
+        currentSheetName = json.sheetName || '';
+        sheetNameLabel.textContent = currentSheetName || 'Sheet1';
+        colCountLabel.textContent = loadedHeaders.length;
+        sheetInfo.classList.remove('hidden');
+
+        if (json.config) {
+          localStorage.setItem('admin_form_title', json.config.formTitle || '');
+          localStorage.setItem('admin_form_subtitle', json.config.formSubtitle || '');
+          localStorage.setItem('admin_show_photo', json.config.showPhotoTab ? 'true' : 'false');
+          applyAdminConfig(json.config);
+        }
+
+        photoColumnSelect.innerHTML = '';
+        let defaultPhotoCol = '';
+        loadedHeaders.forEach((h) => {
+          const opt = document.createElement('option');
+          opt.value = h;
+          opt.textContent = h;
+          photoColumnSelect.appendChild(opt);
+          if (!defaultPhotoCol && /foto|gambar|dokumentasi|lampiran|kolase/i.test(h) && !/link|url|tautan/i.test(h)) {
+            defaultPhotoCol = h;
+          }
+        });
+        if (defaultPhotoCol) photoColumnSelect.value = defaultPhotoCol;
+
+        renderDynamicForm();
+        btnKirim.disabled = false;
+      } catch (err) {
+        showMessage('Gagal memuat kolom: ' + err.message + '. Pastikan Web App sudah di-Deploy dengan akses "Anyone".', 'error');
+      } finally {
+        btnMuatKolom.disabled = false;
+        btnMuatKolom.textContent = 'Muat Kolom GSheet';
+      }
+    }
+
+    // Membangun kotak input form otomatis bergaya kartu Google Forms
+    function renderDynamicForm() {
+      if (loadedHeaders.length === 0) return;
+      dynamicInputs.innerHTML = '';
+      const photoCol = photoColumnSelect.value;
+
+      loadedHeaders.forEach((header) => {
+        const hLower = header.toLowerCase().trim();
+        // Lewati kolom otomatis (NO, Waktu, Link, Jumlah Foto) dan kolom foto
+        if (
+          /^(no\.?|nomor|urut|no\s*urut)$/.test(hLower) ||
+          /waktu|timestamp/.test(hLower) ||
+          /link|url|tautan/.test(hLower) ||
+          /jumlah\s*foto/.test(hLower) ||
+          header === photoCol
+        ) {
+          return;
+        }
+
+        const isKeterangan = /keterangan|catatan|uraian|deskripsi|ket\b/.test(hLower);
+        const card = document.createElement('div');
+        card.className = 'bg-white border border-slate-200 rounded-xl p-5 shadow-sm transition focus-within:border-red-400';
+
+        const label = document.createElement('label');
+        label.className = 'block text-sm sm:text-base font-medium text-slate-800 mb-3';
+        label.textContent = header;
+
+        let input;
+        if (isKeterangan) {
+          input = document.createElement('textarea');
+          input.rows = 3;
+          input.placeholder = 'Jawaban Anda';
+          input.className = 'dynamic-input gform-input w-full py-2 text-slate-900 text-sm resize-y';
+        } else {
+          input = document.createElement('input');
+          input.className = 'dynamic-input gform-input w-full sm:w-2/3 py-2 text-slate-900 text-sm';
+          if (/tanggal|tgl/.test(hLower)) {
+            input.type = 'date';
+            input.valueAsDate = new Date();
+          } else if (/jumlah|qty|nominal|harga/.test(hLower)) {
+            input.type = 'number';
+            input.placeholder = 'Masukkan angka';
+          } else {
+            input.type = 'text';
+            input.placeholder = 'Jawaban Anda';
+          }
+        }
+        input.dataset.header = header;
+
+        card.appendChild(label);
+        card.appendChild(input);
+        dynamicInputs.appendChild(card);
+      });
+
+      dynamicFieldsContainer.classList.remove('hidden');
+    }
+
+    function readImage(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => resolve(img);
+          img.onerror = reject;
+          img.src = e.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function renderCollage() {
+      const files = Array.from(fotosInput.files);
+      if (files.length === 0) {
+        showMessage('Pilih minimal 1 foto terlebih dahulu.', 'error');
+        return;
+      }
+
+      placeholder.textContent = 'Memproses kolase foto...';
+      placeholder.classList.remove('hidden');
+      canvas.classList.add('hidden');
+
+      try {
+        const loadedImages = await Promise.all(files.map(readImage));
+        const count = loadedImages.length;
+        const layoutVal = layoutSelect.value;
+
+        const cellW = 600;
+        const cellH = 450;
+        const gap = 12;
+        const pad = 12;
+
+        // Tentukan jumlah kolom & baris
+        let cols, rows;
+        if (layoutVal === '1') {
+          cols = 1;
+          rows = count;
+        } else if (layoutVal === '2-1') {
+          // 2 foto di atas, 1 foto lebar penuh di bawah
+          cols = 2;
+          rows = Math.ceil(count / 2);
+        } else {
+          cols = count === 1 ? 1 : 2;
+          rows = Math.ceil(count / cols);
+        }
+
+        const totalW = pad * 2 + cols * cellW + (cols - 1) * gap;
+        const totalH = pad * 2 + rows * cellH + (rows - 1) * gap;
+
+        canvas.width = totalW;
+        canvas.height = totalH;
+
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, totalW, totalH);
+
+        loadedImages.forEach((img, idx) => {
+          const c = idx % cols;
+          const r = Math.floor(idx / cols);
+
+          // Jika baris terakhir hanya memiliki 1 foto pada mode "2-1",
+          // foto bawah dibuat memanjang penuh dari sisi kiri ke sisi kanan (2 kolom + celah)
+          const isLastSingle = (layoutVal === '2-1' && idx === count - 1 && count % 2 === 1);
+          const drawCellW = isLastSingle ? (cols * cellW + (cols - 1) * gap) : cellW;
+          const x = isLastSingle ? pad : (pad + c * (cellW + gap));
+          const y = pad + r * (cellH + gap);
+
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(x, y, drawCellW, cellH);
+          ctx.clip();
+
+          const imgRatio = img.width / img.height;
+          const cellRatio = drawCellW / cellH;
+          let drawW, drawH, drawX, drawY;
+
+          if (imgRatio > cellRatio) {
+            drawH = cellH;
+            drawW = img.width * (cellH / img.height);
+            drawX = x - (drawW - drawCellW) / 2;
+            drawY = y;
+          } else {
+            drawW = drawCellW;
+            drawH = img.height * (drawCellW / img.width);
+            drawX = x;
+            drawY = y - (drawH - cellH) / 2;
+          }
+
+          ctx.drawImage(img, drawX, drawY, drawW, drawH);
+          ctx.restore();
+
+          ctx.strokeStyle = '#cbd5e1';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(x, y, drawCellW, cellH);
+        });
+
+        hasCollage = true;
+        placeholder.classList.add('hidden');
+        canvas.classList.remove('hidden');
+        btnDownload.disabled = false;
+        if (scriptUrlInput.value.trim()) btnKirim.disabled = false;
+        showMessage(`Kolase selesai dibuat (${count} foto).`, 'success');
+      } catch (err) {
+        showMessage('Gagal memproses foto: ' + err.message, 'error');
+      }
+    }
+
+    async function kirimKeTabel() {
+      const url = scriptUrlInput.value.trim();
+      if (!url) {
+        showMessage('URL Google Apps Script belum diatur oleh Admin.', 'error');
+        return;
+      }
+
+      const fields = {};
+      document.querySelectorAll('.dynamic-input').forEach((inp) => {
+        fields[inp.dataset.header] = inp.value;
+      });
+
+      const payload = {
+        sheetName: currentSheetName,
+        photoColumn: isPhotoTabVisible ? photoColumnSelect.value : '',
+        judul: judulKolaseInput.value.trim() || 'kolase',
+        jumlahFoto: isPhotoTabVisible ? fotosInput.files.length : 0,
+        fields: fields,
+        imageBase64: (isPhotoTabVisible && hasCollage) ? canvas.toDataURL('image/jpeg', 0.85) : ''
+      };
+
+      btnKirim.disabled = true;
+      btnKirim.textContent = 'Mengirim...';
+      showMessage('Mengirim data ke Google Sheets...', 'info');
+
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        const json = await res.json();
+        if (json.status !== 'ok') throw new Error(json.message || 'Gagal menyimpan data.');
+
+        showMessage(
+          `Sukses! Data tersimpan sebagai No. ${json.noUrut} (baris ${json.row})` +
+          (json.photoColumn ? ` dan foto masuk ke kolom "${json.photoColumn}".` : '.'),
+          'success'
+        );
+      } catch (err) {
+        showMessage('Gagal kirim ke tabel: ' + err.message, 'error');
+      } finally {
+        btnKirim.disabled = false;
+        btnKirim.textContent = 'Kirim ke Tabel';
+      }
+    }
+
+    btnMuatKolom.addEventListener('click', muatKolomGSheet);
+    photoColumnSelect.addEventListener('change', renderDynamicForm);
+    btnBuat.addEventListener('click', renderCollage);
+    btnKirim.addEventListener('click', kirimKeTabel);
+    fotosInput.addEventListener('change', () => {
+      if (fotosInput.files.length > 0) renderCollage();
+    });
+    layoutSelect.addEventListener('change', () => {
+      if (fotosInput.files.length > 0) renderCollage();
+    });
+
+    btnDownload.addEventListener('click', () => {
+      const judul = (judulKolaseInput.value.trim() || 'kolase')
+        .toLowerCase().replace(/[^a-z0-9]+/g, '-');
+      const link = document.createElement('a');
+      link.download = `${judul}-${Date.now()}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    });
+
+    btnReset.addEventListener('click', () => {
+      judulKolaseInput.value = '';
+      fotosInput.value = '';
+      hasCollage = false;
+      document.querySelectorAll('.dynamic-input').forEach((inp) => {
+        if (inp.type === 'date') inp.valueAsDate = new Date();
+        else inp.value = '';
+      });
+      canvas.classList.add('hidden');
+      placeholder.textContent = 'Pratinjau kolase akan muncul di sini setelah foto dipilih.';
+      placeholder.classList.remove('hidden');
+      btnDownload.disabled = true;
+      msgBox.classList.add('hidden');
+    });
+
+    // Muat kolom & konfigurasi admin secara otomatis saat halaman dibuka
+    window.addEventListener('load', () => {
+      if (scriptUrlInput.value.trim()) {
+        muatKolomGSheet();
+      }
+    });
+  </script>
+</body>
+</html>
+
+```
